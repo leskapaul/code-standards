@@ -14,6 +14,7 @@ _Maintained by the builder agent._
 | Templates `AGENTS.md` / `CLAUDE.md` | done | `templates/` |
 | Fixtures (clean, dirty) and test suite (`node --test`) | done | `tests/`; 60 tests |
 | Round 2: fix review-r01 findings | done | see "Review findings (round 1)" below |
+| Round 3: apply human answers Q1–Q4 | done | Q1–Q3 confirm existing choices (`^0.1.0`, 150 lines, Prettier defaults); Q4: `DESIGN.md` formatted, exclusion removed |
 | Self-check (repo passes its own ESLint/Prettier/`standards check` with zero debt) | done | `tests/self-check.test.ts` |
 
 ## Assumptions (conservative choices; easy to change)
@@ -38,11 +39,22 @@ _Maintained by the builder agent._
     - ESLint is pinned to `^9`, because `eslint-plugin-jsx-a11y` does not support ESLint 10.
     - TypeScript is `~6.0` (dev) with peer range `>=5 <6.1`, because typescript-eslint/sonarjs do not support TS 7.
 13. **Repo-level ignores**:
-    - `DESIGN.md` is in `.prettierignore` so the human-authored design doc is not reformatted.
+    - `DESIGN.md` is formatted by Prettier like every other file (human answer Q4); it is no longer in `.prettierignore`.
     - `orchestrator/` and `.npm-cache/` are excluded from all tools.
     - `.npm-cache/` (repo-local npm cache, used so installs don't write to `~/.npm`) and `tests/.work/` (test scratch projects) are git-ignored.
 14. **`"private": true`** is kept in `package.json` to prevent an accidental registry publish. Git-URL installs are unaffected.
 15. **Prettier is run as `prettier --list-different .`**. This is the same read-only check as `--check`, but it prints only drifted paths on stdout, so config warnings on stderr cannot be mistaken for files. Exit 0 means no drift. If Prettier exits 1 without listing any file, `standards check` exits 2 rather than passing silently.
+
+## Human answers (round 3)
+
+- **Q1** `init` default package spec → keep `^0.1.0` (assumption 5, unchanged).
+- **Q2** `max-lines-per-function` → keep 150 (assumption 2, unchanged).
+- **Q3** Prettier preset → keep defaults (assumption 3, unchanged).
+- **Q4** → `DESIGN.md` reformatted with `prettier --write` (table realigned, blank lines added; no wording changed) and removed from `.prettierignore`.
+
+## Review findings (round 2)
+
+`review-r02.json` had no findings; `verify-r02.txt` passed (60/60). Nothing to fix or reject.
 
 ## Review findings (round 1)
 
@@ -76,7 +88,7 @@ Every new test was confirmed to fail against the round-1 `src/`.
 
 ## Latest test results
 
-`npm run build && npm test` → exit 0. **60 tests, 17 suites, 60 pass, 0 fail** (~41 s).
+`npm run build && npm test` → exit 0 (round 3). **60 tests, 17 suites, 60 pass, 0 fail** (~41 s). `prettier --check .` passes with `DESIGN.md` included.
 
 The suites cover:
 - build output and exports

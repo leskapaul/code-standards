@@ -8,6 +8,7 @@ Status: aligned design (2026-12-04). Ready for v0.1 implementation. First adopte
 (`~/dev/petsitting/platform`).
 
 ## 1. Goals
+
 - **Clean code by default.** Readable, small units, no duplication without strong justification, clear layering, no dead code.
 - **Ratchet, not big bang.** New and changed code must be clean; existing debt can only shrink.
   Touching a messy file and improving it tightens the baseline automatically.
@@ -22,6 +23,7 @@ Non-goals: SonarQube itself (dashboards/history are optional, later); style deba
 decides formatting).
 
 ## 2. Background: what goes wrong (evidence from PawOps, 2026-12-03)
+
 - Two client components of 5,472 and 4,659 lines; a 1,838-line route handler with ~10 actions.
 - The same helper (`capStr`) defined in 3 files; a hard-coded tenant UUID in 4 files despite a
   constant existing; a UI action implemented twice.
@@ -32,6 +34,7 @@ Root causes: agents make the smallest change that passes; nothing fails on struc
 exceed what an agent reads, so it adds rather than reuses; specs emphasise "don't break things".
 
 ## 3. Architecture
+
 ```
 code-standards/                      (single npm package, installed into projects from its git URL)
   src/
@@ -49,6 +52,7 @@ code-standards/                      (single npm package, installed into project
     fixtures/           fixture projects for self-testing
   docs/
 ```
+
 Shipped as a single TypeScript npm package (`@paul/code-standards`, compiled to `dist/` via `prepare`)
 with subpath `exports` (`/eslint`, `/jscpd`, `/depcruise`, `/knip`, `/prettier`) and the `standards`
 binary. Projects consume it as a dev dependency (`"@paul/code-standards": "git+ssh://…#vX.Y.Z"`) and
@@ -56,29 +60,32 @@ extend the presets in a few lines. Pin a tag per project; upgrade deliberately (
 add violations, see §6).
 
 ## 4. The checks (TypeScript / React / Next preset)
-| Concern | Tool | Starting rules |
-|---|---|---|
-| Bugs & smells (Sonar rules) | ESLint + `eslint-plugin-sonarjs` | recommended set; `cognitive-complexity` ≤ 17 per function (error at > 17) |
-| Type safety | `typescript-eslint` | recommended-type-checked + `no-explicit-any`, `no-floating-promises`, `consistent-type-imports` |
-| React | `eslint-plugin-react-hooks`, `jsx-a11y` | recommended; hooks rules as errors |
-| File size | ESLint `max-lines` | **warn 1,500, error 2,000** (skip blank/comments); tests, migrations, seeds, generated files exempt |
-| Function size | `max-lines-per-function` | warn only (React components skew it); cognitive complexity is the real gate |
-| Duplication | `jscpd` | min 50 tokens / 8 lines; gate on total % and on new clones |
-| Architecture | `dependency-cruiser` | no cycles; `domain/` must not import `infrastructure/` or `app/`; no importing from another feature's internals |
-| Dead code | `knip` | unused files, exports, dependencies |
-| Hard-coded IDs/secrets | ESLint `no-restricted-syntax` + project list | e.g. UUID literals outside `constants.ts` / `*.constants.ts` and tests |
-| Formatting | Prettier | one-time `npm run format` commit on adoption; read-only `prettier --check` in gate + `format` script for builders/devs; never a review topic |
+
+| Concern                     | Tool                                         | Starting rules                                                                                                                               |
+| --------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bugs & smells (Sonar rules) | ESLint + `eslint-plugin-sonarjs`             | recommended set; `cognitive-complexity` ≤ 17 per function (error at > 17)                                                                    |
+| Type safety                 | `typescript-eslint`                          | recommended-type-checked + `no-explicit-any`, `no-floating-promises`, `consistent-type-imports`                                              |
+| React                       | `eslint-plugin-react-hooks`, `jsx-a11y`      | recommended; hooks rules as errors                                                                                                           |
+| File size                   | ESLint `max-lines`                           | **warn 1,500, error 2,000** (skip blank/comments); tests, migrations, seeds, generated files exempt                                          |
+| Function size               | `max-lines-per-function`                     | warn only (React components skew it); cognitive complexity is the real gate                                                                  |
+| Duplication                 | `jscpd`                                      | min 50 tokens / 8 lines; gate on total % and on new clones                                                                                   |
+| Architecture                | `dependency-cruiser`                         | no cycles; `domain/` must not import `infrastructure/` or `app/`; no importing from another feature's internals                              |
+| Dead code                   | `knip`                                       | unused files, exports, dependencies                                                                                                          |
+| Hard-coded IDs/secrets      | ESLint `no-restricted-syntax` + project list | e.g. UUID literals outside `constants.ts` / `*.constants.ts` and tests                                                                       |
+| Formatting                  | Prettier                                     | one-time `npm run format` commit on adoption; read-only `prettier --check` in gate + `format` script for builders/devs; never a review topic |
 
 All thresholds live in the shared preset; a project may override with a comment saying why.
 Warnings log and proceed; only errors are gated and ratcheted.
 
 ## 5. The ratchet
+
 `standards check` runs every tool and compares against a single unified baseline committed in the
 project: `.standards/baseline.json`. The check is **branch-agnostic** (compares the working tree
 against `.standards/baseline.json`; any changes to `.standards/baseline.json` or lint configs are
 visible in git diff/history and guarded by `dev-orchestrator`'s approval gate in §8).
 
 Baseline contents (errors only — warnings log and proceed):
+
 - ESLint: per-file, per-rule error counts (editor ESLint still surfaces existing issues when
   editing a file, reinforcing "leave it better than you found it").
 - Oversized files: path → exact non-blank/non-comment line count for files exceeding the error
@@ -89,6 +96,7 @@ Baseline contents (errors only — warnings log and proceed):
 - knip: list of known unused items.
 
 Rules:
+
 1. **Fail** on any error not in the baseline, any error count that grew, any new clone, a higher
    duplication %, a newly oversized file (> 2,000 lines), a grown oversized file, or Prettier
    formatting drift.
@@ -102,12 +110,15 @@ Exit codes: 0 clean, 1 regression, 2 tool/config error. Output is concise and ac
 rule, how to fix) because agents read it.
 
 ## 6. Upgrading rules
+
 Raising a standard (new rule, lower threshold) in code-standards → bump version → in each project,
 upgrade and run `standards baseline --merge` so existing occurrences go into the baseline and only
 new code is held to the new rule. No project breaks on upgrade.
 
 ## 7. Written standards (`AGENTS.md` template)
+
 Short, concrete, judgment-only. Starting list:
+
 - Reuse before writing: search for an existing helper/component first; extend it rather than copy -- extracting out the common part if necessary.
 - One component per screen/section; data loading in hooks; no business logic in components.
 - Route handlers are thin: parse → authorize → call domain → map result. Logic lives in `domain/`.
@@ -123,6 +134,7 @@ Short, concrete, judgment-only. Starting list:
 automatically; if not, the orchestrator prompts reference it explicitly (§8).
 
 ## 8. dev-orchestrator integration (small, generic; lives in dev-orchestrator)
+
 - **verify:** no change; projects add `npm run standards` to `verify_cmd`.
 - **review prompt:** "If the project has `AGENTS.md`, report maintainability problems as findings:
   duplicated logic, an existing helper not reused, logic in the wrong layer, a growing hotspot."
@@ -135,6 +147,7 @@ automatically; if not, the orchestrator prompts reference it explicitly (§8).
   open.
 
 ## 9. `standards init`
+
 In a project: detect stack (package.json, Next/React presence) → add dev dependencies → write
 `eslint.config.mjs`, `.jscpd.json`, `.dependency-cruiser.cjs`, `knip.json`, `.prettierrc` that
 extend the presets → add scripts (`lint`, `standards`, `format`) → copy `AGENTS.md` / `CLAUDE.md`
@@ -142,6 +155,7 @@ templates (never overwrite existing; print a diff) → run `standards baseline` 
 run the one-time `npm run format` commit and print the `verify_cmd` line to add. Idempotent.
 
 ## 10. Rollout
+
 1. Build code-standards v0.1 with the TS/React/Next preset, CLI and templates. Self-test: run
    against fixture projects (clean, dirty, regression, ratchet-tighten, rule-upgrade merge,
    idempotent init).
@@ -155,5 +169,6 @@ run the one-time `npm run format` commit and print the `verify_cmd` line to add.
    import-linter, vulture, jscpd) when a project needs them.
 
 ## 11. Deferred / future considerations
+
 - Whether to add an optional SonarQube Community container for dashboards later.
 - Private npm registry if git URL distribution ever becomes limiting.

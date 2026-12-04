@@ -2,4 +2,3 @@ orchestrator/
 .npm-cache/
 tests/.work/
 package-lock.json
-DESIGN.md
