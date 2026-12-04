@@ -3,3 +3,6 @@ dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
+settings.local.json
+.npm-cache/
+tests/.work/

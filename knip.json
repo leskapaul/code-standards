@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/cli/index.ts",
+    "src/configs/*/index.ts",
+    "tests/**/*.test.ts",
+    "scripts/*.mjs"
+  ],
+  "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/*.mjs"],
+  "ignore": ["tests/fixtures/**", "tests/.work/**"],
+  "ignoreDependencies": ["react", "@types/react"]
+}

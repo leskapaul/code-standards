@@ -1,0 +1,72 @@
+{
+  "name": "@paul/code-standards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ratcheting clean-code standards gate: shared ESLint/jscpd/dependency-cruiser/knip/Prettier presets and the `standards` CLI.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "standards": "./dist/cli/index.js"
+  },
+  "exports": {
+    "./eslint": {
+      "types": "./dist/configs/eslint/index.d.ts",
+      "default": "./dist/configs/eslint/index.js"
+    },
+    "./jscpd": {
+      "types": "./dist/configs/jscpd/index.d.ts",
+      "default": "./dist/configs/jscpd/index.js"
+    },
+    "./depcruise": {
+      "types": "./dist/configs/depcruise/index.d.ts",
+      "default": "./dist/configs/depcruise/index.js"
+    },
+    "./knip": {
+      "types": "./dist/configs/knip/index.d.ts",
+      "default": "./dist/configs/knip/index.js"
+    },
+    "./prettier": {
+      "types": "./dist/configs/prettier/index.d.ts",
+      "default": "./dist/configs/prettier/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && tsc -p tsconfig.json && node scripts/make-executable.mjs",
+    "prepare": "npm run build",
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.ts\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "standards": "node dist/cli/index.js check"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0 <6.1.0"
+  },
+  "dependencies": {
+    "@eslint/js": "^9.39.5",
+    "@next/eslint-plugin-next": "^16.5.0",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.15.0",
+    "jscpd": "^5.4.3",
+    "knip": "^6.51.1",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.74.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "typescript": "~6.0.0"
+  }
+}

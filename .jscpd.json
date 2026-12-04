@@ -1,0 +1,8 @@
+{
+  "ignore": [
+    "**/tests/fixtures/**",
+    "**/tests/.work/**",
+    "**/orchestrator/**",
+    "**/.npm-cache/**"
+  ]
+}
