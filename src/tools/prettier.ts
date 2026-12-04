@@ -1,26 +1,32 @@
 import { StandardsError } from "../core/errors.ts";
 import { runNodeBin } from "./bin.ts";
 
-const DRIFT_LINE = /^\[warn\] (.+)$/;
-
-/** `prettier --check .` (read-only; honours .gitignore and .prettierignore). Returns drifted files. */
+/**
+ * Read-only Prettier check (honours .gitignore and .prettierignore). Returns drifted files.
+ * `--list-different` is the same check as `--check`, but prints only drifted paths on stdout,
+ * so config warnings on stderr can never be mistaken for files.
+ */
 export function runPrettierCheck(root: string): string[] {
   const result = runNodeBin(
     "prettier",
     "prettier",
-    ["--check", ".", "--no-error-on-unmatched-pattern"],
+    ["--list-different", ".", "--no-error-on-unmatched-pattern"],
     root,
   );
   if (result.error || (result.status !== 0 && result.status !== 1)) {
     const reason = result.error?.message ?? (result.stderr || result.stdout);
     throw new StandardsError(`prettier failed: ${reason.trim()}`);
   }
-  const output = `${result.stdout}\n${result.stderr}`;
-  return output
+  if (result.status === 0) return [];
+  const files = result.stdout
     .split("\n")
-    .map((line) => DRIFT_LINE.exec(line.trim())?.[1])
-    .filter(
-      (file): file is string =>
-        file !== undefined && !file.startsWith("Code style issues"),
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  if (files.length === 0) {
+    const reason = (result.stderr || result.stdout).trim();
+    throw new StandardsError(
+      `prettier reported drift but listed no files: ${reason}`,
     );
+  }
+  return files;
 }

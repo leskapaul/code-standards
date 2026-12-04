@@ -37,13 +37,16 @@ function parseReport(stdout: string): KnipIssue[] {
   }
 }
 
+/** Row fields that describe the file rather than list issues (e.g. CODEOWNERS `owners`). */
+const NON_ISSUE_FIELDS = new Set(["file", "owners"]);
+
 /** Flattens knip's per-file issue records into one entry per unused item. */
 function unusedItems(issues: readonly KnipIssue[]): UnusedItem[] {
   return issues.flatMap((issue) =>
     Object.entries(issue)
       .filter(
         (entry): entry is [string, KnipItem[]] =>
-          entry[0] !== "file" && Array.isArray(entry[1]),
+          !NON_ISSUE_FIELDS.has(entry[0]) && Array.isArray(entry[1]),
       )
       .flatMap(([type, items]) =>
         items.map((item) => ({

@@ -45,8 +45,11 @@ export async function runDepcruise(
   root: string,
   details: Details,
 ): Promise<CountMap> {
+  // Drop any configured outputType so cruise() returns a result object, not a report string.
   const options = await loadOptions(root);
-  const tsConfigFile = findConfig(root, ["tsconfig.json"]);
+  delete options.outputType;
+  const tsConfigFile =
+    options.tsConfig?.fileName ?? findConfig(root, ["tsconfig.json"]);
   let result: ICruiseResult;
   try {
     const tsConfig = tsConfigFile ? extractTSConfig(tsConfigFile) : undefined;

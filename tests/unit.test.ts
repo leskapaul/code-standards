@@ -102,11 +102,12 @@ describe("ratchet comparison", () => {
 });
 
 describe("clone fingerprints", () => {
-  it("ignore whitespace and file order but not content or files", () => {
-    const fp = cloneFingerprint(["a  b", "a b"], ["x.ts", "y.ts"]);
-    assert.equal(fp, cloneFingerprint(["a b", "a  b"], ["y.ts", "x.ts"]));
-    assert.notEqual(fp, cloneFingerprint(["a b", "a b"], ["x.ts", "z.ts"]));
+  it("ignore whitespace and side/file order but not content or files", () => {
+    const fp = cloneFingerprint(["a b", "a b"], ["x.ts", "y.ts"]);
     assert.match(fp, /^[0-9a-f]{64}$/);
+    assert.equal(fp, cloneFingerprint(["a  b", "\ta\nb "], ["y.ts", "x.ts"]));
+    assert.notEqual(fp, cloneFingerprint(["a c", "a c"], ["x.ts", "y.ts"]));
+    assert.notEqual(fp, cloneFingerprint(["a b", "a b"], ["x.ts", "z.ts"]));
   });
 });
 

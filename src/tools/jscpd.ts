@@ -29,43 +29,64 @@ export interface JscpdResult {
   clones: CountMap;
 }
 
+function positiveInteger(file: string, field: string, value: unknown): number {
+  if (typeof value === "number" && Number.isInteger(value) && value > 0) {
+    return value;
+  }
+  throw new StandardsError(
+    `Invalid config ${file}: "${field}" must be a positive integer`,
+  );
+}
+
+function stringArray(file: string, field: string, value: unknown): string[] {
+  if (Array.isArray(value) && value.every((v) => typeof v === "string")) {
+    return value;
+  }
+  throw new StandardsError(
+    `Invalid config ${file}: "${field}" must be an array of strings`,
+  );
+}
+
 /** Preset merged with the project's .jscpd.json (ignore lists are concatenated). */
 function loadJscpdConfig(root: string): JscpdConfig {
   const file = findConfig(root, [JSCPD_CONFIG]);
-  const project = file ? readJsonConfig(file) : {};
-  const projectIgnore = Array.isArray(project.ignore)
-    ? (project.ignore as string[])
-    : [];
-  return {
-    ...jscpdPreset,
-    ...(typeof project.minTokens === "number"
-      ? { minTokens: project.minTokens }
-      : {}),
-    ...(typeof project.minLines === "number"
-      ? { minLines: project.minLines }
-      : {}),
-    ...(Array.isArray(project.format)
-      ? { format: project.format as string[] }
-      : {}),
-    ignore: [...new Set([...jscpdPreset.ignore, ...projectIgnore])],
-  };
+  if (!file) return jscpdPreset;
+  const project = readJsonConfig(file);
+  const name = path.basename(file);
+  const config: JscpdConfig = { ...jscpdPreset };
+  if (project.minTokens !== undefined) {
+    config.minTokens = positiveInteger(name, "minTokens", project.minTokens);
+  }
+  if (project.minLines !== undefined) {
+    config.minLines = positiveInteger(name, "minLines", project.minLines);
+  }
+  if (project.format !== undefined) {
+    config.format = stringArray(name, "format", project.format);
+  }
+  const projectIgnore =
+    project.ignore === undefined
+      ? []
+      : stringArray(name, "ignore", project.ignore);
+  config.ignore = [...new Set([...jscpdPreset.ignore, ...projectIgnore])];
+  return config;
 }
 
-function normalizedSlice(root: string, side: CloneSide): string {
+function cloneSlice(root: string, side: CloneSide): string {
   const lines = readFileSync(path.join(root, side.name), "utf8").split(/\r?\n/);
-  return lines
-    .slice(side.start - 1, side.end)
-    .join("\n")
-    .replace(/\s+/g, " ")
-    .trim();
+  return lines.slice(side.start - 1, side.end).join("\n");
 }
 
-/** Stable across unrelated line shifts: content + sorted file pair, no line numbers. */
+function normalizeWhitespace(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** Stable across unrelated line shifts: whitespace-normalised content + sorted file pair, no line numbers. */
 export function cloneFingerprint(
   contents: [string, string],
   files: [string, string],
 ): string {
-  const content = contents.toSorted(compareStrings)[0] ?? "";
+  const content =
+    contents.map(normalizeWhitespace).toSorted(compareStrings)[0] ?? "";
   const pair = files.toSorted(compareStrings);
   return createHash("sha256")
     .update([content, ...pair].join("\u0000"))
@@ -136,7 +157,7 @@ export function runJscpdScan(root: string, details: Details): JscpdResult {
       }));
       const [a, b] = sides as [CloneSide, CloneSide];
       const key = cloneFingerprint(
-        [normalizedSlice(root, a), normalizedSlice(root, b)],
+        [cloneSlice(root, a), cloneSlice(root, b)],
         [a.name, b.name],
       );
       clones[key] = (clones[key] ?? 0) + 1;

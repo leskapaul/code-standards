@@ -68,6 +68,17 @@ describe("error handling (exit code 2)", () => {
     const result = project.run("check");
     assert.equal(result.status, 2, result.output);
     assert.match(result.stderr, /Invalid config \.jscpd\.json/);
+    for (const [field, value, expected] of [
+      ["minTokens", "fifty", /"minTokens" must be a positive integer/],
+      ["minLines", 0, /"minLines" must be a positive integer/],
+      ["ignore", "dist", /"ignore" must be an array of strings/],
+      ["format", ["typescript", 1], /"format" must be an array of strings/],
+    ] as const) {
+      project.write(".jscpd.json", JSON.stringify({ [field]: value }));
+      const invalid = project.run("check");
+      assert.equal(invalid.status, 2, invalid.output);
+      assert.match(invalid.stderr, expected);
+    }
     project.write(".jscpd.json", jscpd);
 
     assert.equal(project.run("check").status, 0);

@@ -12,7 +12,8 @@ _Maintained by the builder agent._
 | Tool runners (ESLint, jscpd, depcruise, knip, Prettier `--check`) | done | `src/tools/` |
 | CLI `check [--update]`, `baseline [--merge]`, `report`, `init` | done | `src/cli/` |
 | Templates `AGENTS.md` / `CLAUDE.md` | done | `templates/` |
-| Fixtures (clean, dirty) and test suite (`node --test`) | done | `tests/`; 54 tests |
+| Fixtures (clean, dirty) and test suite (`node --test`) | done | `tests/`; 60 tests |
+| Round 2: fix review-r01 findings | done | see "Review findings (round 1)" below |
 | Self-check (repo passes its own ESLint/Prettier/`standards check` with zero debt) | done | `tests/self-check.test.ts` |
 
 ## Assumptions (conservative choices; easy to change)
@@ -41,10 +42,41 @@ _Maintained by the builder agent._
     - `orchestrator/` and `.npm-cache/` are excluded from all tools.
     - `.npm-cache/` (repo-local npm cache, used so installs don't write to `~/.npm`) and `tests/.work/` (test scratch projects) are git-ignored.
 14. **`"private": true`** is kept in `package.json` to prevent an accidental registry publish. Git-URL installs are unaffected.
+15. **Prettier is run as `prettier --list-different .`**. This is the same read-only check as `--check`, but it prints only drifted paths on stdout, so config warnings on stderr cannot be mistaken for files. Exit 0 means no drift. If Prettier exits 1 without listing any file, `standards check` exits 2 rather than passing silently.
+
+## Review findings (round 1)
+
+All five findings were fixed. None were rejected.
+
+1. **knip CODEOWNERS `owners`**: fixed. `src/tools/knip.ts` now skips the non-issue row fields `file` and `owners`. Test: `tests/tools.test.ts`.
+2. **Prettier warnings / exit status**: fixed. `src/tools/prettier.ts` now:
+   - uses `--list-different` (see assumption 15)
+   - returns `[]` when the exit status is 0
+   - throws (exit 2) when the status is 1 but no files are listed
+
+   Test: a deprecated-option warning passes, and real drift lists only the file.
+3. **depcruise `outputType` / `tsConfig`**: fixed. `src/tools/depcruise.ts` now:
+   - deletes `outputType` before calling `cruise()`
+   - uses `options.tsConfig.fileName` if one is set, otherwise falls back to the root `tsconfig.json`
+
+   Test: a config with `outputType: "err"` and `tsconfig.app.json`.
+4. **jscpd field validation**: fixed. In `.jscpd.json`:
+   - `minTokens` and `minLines` must be positive integers
+   - `ignore` and `format` must be string arrays
+
+   Anything else exits 2. Tests: `tests/errors.test.ts`.
+5. **Test gaps**: fixed. New execution tests cover:
+   - `no-cross-feature-internals`: only the cross-feature internal import is flagged; the entry import and the same-feature import are not
+   - the Next preset (`@next/next/no-sync-scripts` fires)
+   - custom `restrictedLiterals`
+
+   Whitespace normalisation moved into `cloneFingerprint`, so the unit test now really checks it. The test also asserts that different content gives a different hash. Hashes are unchanged, so existing baselines still match.
+
+Every new test was confirmed to fail against the round-1 `src/`.
 
 ## Latest test results
 
-`npm run build && npm test` → exit 0. **54 tests, 16 suites, 54 pass, 0 fail** (~41 s).
+`npm run build && npm test` → exit 0. **60 tests, 17 suites, 60 pass, 0 fail** (~41 s).
 
 The suites cover:
 - build output and exports
@@ -58,5 +90,6 @@ The suites cover:
 - `--update` refusing to write when a regression is present
 - `baseline --merge`
 - `init` (detection, idempotency, no-overwrite with diff)
-- exit-code-2 errors
+- exit-code-2 errors (including invalid `.jscpd.json` field types)
+- tool edge cases (`tests/tools.test.ts`): knip CODEOWNERS, Prettier warnings, depcruise `outputType`/`tsConfig`, feature isolation, Next preset, `restrictedLiterals`
 - self-check
