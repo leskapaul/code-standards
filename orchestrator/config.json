@@ -1,0 +1,4 @@
+{
+  "verify_cmd": "npm run build && npm test",
+  "max_rounds": 6
+}
