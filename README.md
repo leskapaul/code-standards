@@ -30,7 +30,7 @@ Requires **Node.js 24+** and **TypeScript 5.x–6.0.x**.
 ### 1. Install from GitHub (pinned to a tag)
 
 ```bash
-npm install --save-dev "git+ssh://git@github.com:leskapaul/code-standards.git#v0.1.0"
+npm install --save-dev "git+https://github.com/leskapaul/code-standards.git#v0.1.0"
 ```
 
 Or add to `package.json`:
@@ -38,7 +38,7 @@ Or add to `package.json`:
 ```json
 {
   "devDependencies": {
-    "@paul/code-standards": "git+ssh://git@github.com:leskapaul/code-standards.git#v0.1.0"
+    "@paul/code-standards": "git+https://github.com/leskapaul/code-standards.git#v0.1.0"
   }
 }
 ```
@@ -46,7 +46,7 @@ Or add to `package.json`:
 ### 2. Initialize configs, templates, and baseline
 
 ```bash
-npx standards init --package-spec "git+ssh://git@github.com:leskapaul/code-standards.git#v0.1.0"
+npx standards init --package-spec "git+https://github.com/leskapaul/code-standards.git#v0.1.0"
 ```
 
 `standards init` is idempotent and non-destructive:

@@ -55,7 +55,7 @@ code-standards/                      (single npm package, installed into project
 
 Shipped as a single TypeScript npm package (`@paul/code-standards`, compiled to `dist/` via `prepare`)
 with subpath `exports` (`/eslint`, `/jscpd`, `/depcruise`, `/knip`, `/prettier`) and the `standards`
-binary. Projects consume it as a dev dependency (`"@paul/code-standards": "git+ssh://…#vX.Y.Z"`) and
+binary. Projects consume it as a dev dependency (`"@paul/code-standards": "git+https://…#vX.Y.Z"`) and
 extend the presets in a few lines. Pin a tag per project; upgrade deliberately (rule changes can
 add violations, see §6).
 
